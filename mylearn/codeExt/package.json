@@ -1,0 +1,212 @@
+{
+    "name": "mylearn-vscode",
+    "displayName": "myLearn",
+    "description": "Browse a myLearn knowledge base and edit Markdown with Vditor.",
+    "version": "0.1.4",
+    "publisher": "zeiaibengkui",
+    "license": "ISC",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/zeiaibengkui/myLearn.git",
+        "directory": "mylearn/codeExt"
+    },
+    "engines": {
+        "vscode": "^1.90.0"
+    },
+    "categories": [
+        "Other"
+    ],
+    "keywords": [
+        "markdown",
+        "notes",
+        "knowledge base",
+        "myLearn"
+    ],
+    "activationEvents": [
+        "onView:mylearn.files",
+        "onView:mylearn.graph",
+        "onCustomEditor:mylearn.markdownEditor",
+        "onCommand:mylearn.openMarkdownEditor"
+    ],
+    "main": "./dist/extension.js",
+    "scripts": {
+        "compile": "node scripts/build.mjs",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.webview.json",
+        "package": "pnpm run compile && vsce package --no-dependencies"
+    },
+    "devDependencies": {
+        "@types/node": "^24.0.0",
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "@types/vscode": "^1.90.0",
+        "@vitejs/plugin-react": "^5.0.0",
+        "@vscode/vsce": "^3.6.0",
+        "cytoscape": "^3.34.1",
+        "esbuild": "^0.25.0",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "typescript": "^5.9.0",
+        "vditor": "^3.11.2",
+        "vite": "^7.0.0"
+    },
+    "contributes": {
+        "commands": [
+            {
+                "command": "mylearn.openMarkdownEditor",
+                "title": "Open Markdown in myLearn Editor",
+                "category": "myLearn"
+            },
+            {
+                "command": "mylearn.refresh",
+                "title": "Refresh",
+                "category": "myLearn",
+                "icon": "$(refresh)"
+            },
+            {
+                "command": "mylearn.addFile",
+                "title": "Add File",
+                "category": "myLearn",
+                "icon": "$(new-file)"
+            },
+            {
+                "command": "mylearn.addFolder",
+                "title": "Add Folder",
+                "category": "myLearn",
+                "icon": "$(new-folder)"
+            },
+            {
+                "command": "mylearn.formatMarkdown",
+                "title": "Format Markdown with Lute",
+                "category": "myLearn",
+                "icon": "$(wand)"
+            }
+        ],
+        "customEditors": [
+            {
+                "viewType": "mylearn.markdownEditor",
+                "displayName": "myLearn Markdown Editor",
+                "selector": [
+                    {
+                        "filenamePattern": "*.md"
+                    }
+                ],
+                "priority": "option"
+            }
+        ],
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "mylearn",
+                    "title": "myLearn",
+                    "icon": "media/mylearn.svg"
+                }
+            ]
+        },
+        "views": {
+            "mylearn": [
+                {
+                    "id": "mylearn.files",
+                    "name": "Knowledge Base"
+                },
+                {
+                    "id": "mylearn.graph",
+                    "name": "Graph",
+                    "type": "webview"
+                }
+            ]
+        },
+        "menus": {
+            "editor/title": [
+                {
+                    "command": "mylearn.formatMarkdown",
+                    "when": "activeCustomEditorId == mylearn.markdownEditor",
+                    "group": "navigation@1"
+                }
+            ],
+            "view/title": [
+                {
+                    "command": "mylearn.addFile",
+                    "when": "view == mylearn.files",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "mylearn.addFolder",
+                    "when": "view == mylearn.files",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "mylearn.refresh",
+                    "when": "view == mylearn.files",
+                    "group": "navigation@3"
+                }
+            ]
+        },
+        "configuration": {
+            "title": "myLearn",
+            "properties": {
+                "mylearn.editor.mode": {
+                    "type": "string",
+                    "enum": [
+                        "sv",
+                        "ir",
+                        "wysiwyg"
+                    ],
+                    "enumDescriptions": [
+                        "Split Markdown source and preview",
+                        "Instant rendering",
+                        "WYSIWYG editing"
+                    ],
+                    "default": "ir",
+                    "description": "Initial Vditor editing mode."
+                },
+                "mylearn.editor.theme": {
+                    "type": "string",
+                    "enum": [
+                        "auto",
+                        "light",
+                        "dark",
+                        "ant-design",
+                        "wechat",
+                        "github-dark",
+                        "dracula",
+                        "nord",
+                        "one-dark",
+                        "solarized",
+                        "warm-light",
+                        "dim-light",
+                        "monokai",
+                        "orange-heart"
+                    ],
+                    "enumDescriptions": [
+                        "Follow the active VS Code color theme",
+                        "Vditor light theme",
+                        "Vditor dark theme",
+                        "Ant Design content theme",
+                        "WeChat content theme",
+                        "GitHub Dark",
+                        "Dracula",
+                        "Nord",
+                        "One Dark",
+                        "Solarized Light",
+                        "Warm Light",
+                        "Dim Light",
+                        "Monokai",
+                        "Orange Heart"
+                    ],
+                    "default": "auto",
+                    "description": "Vditor editor and Markdown preview color theme."
+                },
+                "mylearn.format.autoSpace": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Add spacing between Chinese and Latin text while formatting with Lute."
+                },
+                "mylearn.format.fixTermTypo": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Correct common technology term casing while formatting with Lute."
+                }
+            }
+        }
+    }
+}

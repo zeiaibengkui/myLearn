@@ -1,0 +1,22 @@
+@import url("./base.css");
+
+:root {
+    --ct-bg: #fffaf7;
+    --ct-text: #3f3a37;
+    --ct-heading: #292524;
+    --ct-muted: #8a817c;
+    --ct-border: #f0ded5;
+    --ct-surface: #fff3ee;
+    --ct-accent: #ef7060;
+    --ct-link: #e45745;
+    --ct-code-bg: #fff0eb;
+    --ct-code-text: #d85140;
+}
+
+.vditor-reset h2 {
+    border-bottom: 2px solid rgb(239 112 96);
+}
+
+.vditor-reset blockquote {
+    border-left-width: 3px;
+}

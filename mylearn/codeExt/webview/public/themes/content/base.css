@@ -1,0 +1,60 @@
+.vditor-reset {
+    color: var(--ct-text);
+    background: var(--ct-bg);
+}
+
+.vditor-reset h1,
+.vditor-reset h2,
+.vditor-reset h3,
+.vditor-reset h4,
+.vditor-reset h5,
+.vditor-reset h6 {
+    color: var(--ct-heading);
+}
+
+.vditor-reset h1,
+.vditor-reset h2 {
+    border-bottom-color: var(--ct-border);
+}
+
+.vditor-reset blockquote {
+    color: var(--ct-muted);
+    border-left-color: var(--ct-accent);
+    background: var(--ct-surface);
+}
+
+.vditor-reset a {
+    color: var(--ct-link);
+}
+
+.vditor-reset code:not(.hljs):not(.highlight-chroma) {
+    color: var(--ct-code-text);
+    background: var(--ct-code-bg);
+}
+
+.vditor-reset pre {
+    background: var(--ct-code-bg);
+}
+
+.vditor-reset pre > code,
+.vditor-reset pre > code.hljs {
+    background: transparent;
+}
+
+.vditor-reset table tr {
+    border-top-color: var(--ct-border);
+    background: transparent;
+}
+
+.vditor-reset table tr th,
+.vditor-reset table tr td {
+    border-color: var(--ct-border);
+}
+
+.vditor-reset table tr th {
+    background: var(--ct-surface);
+}
+
+.vditor-reset hr {
+    background: var(--ct-border);
+}

@@ -1,0 +1,90 @@
+:root {
+    color-scheme: light dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    overflow: hidden;
+    color: var(--vscode-editor-foreground);
+    background: var(--vscode-editor-background);
+    font-family: var(--vscode-font-family);
+}
+
+.editor-app {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 22px;
+    width: 100%;
+    height: 100%;
+}
+
+.editor-host {
+    min-width: 0;
+    min-height: 0;
+}
+
+.editor-status {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 0 10px;
+    border-top: 1px solid var(--vscode-panel-border);
+    color: var(--vscode-descriptionForeground);
+    background: var(--vscode-editor-background);
+    font-size: 11px;
+    user-select: none;
+}
+
+.editor-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--vscode-descriptionForeground);
+}
+
+.editor-status[data-state="saved"] .editor-status-dot {
+    background: var(--vscode-testing-iconPassed);
+}
+
+.editor-status[data-state="modified"] .editor-status-dot {
+    background: var(--vscode-editorWarning-foreground);
+}
+
+.editor-status-hint {
+    margin-left: auto;
+    opacity: 0.7;
+}
+
+.vditor {
+    height: 100% !important;
+    border: 0 !important;
+}
+
+.vditor-toolbar {
+    padding-left: 6px;
+    border-bottom-color: var(--vscode-panel-border) !important;
+    background: var(--vscode-editor-background);
+}
+
+.vditor-toolbar__item button {
+    color: var(--vscode-icon-foreground);
+}
+
+.vditor-toolbar__item button:hover {
+    background: var(--vscode-toolbar-hoverBackground);
+}
+
+.vditor-sv {
+    font-family: var(--vscode-editor-font-family);
+    font-size: var(--vscode-editor-font-size);
+}

@@ -1,0 +1,17 @@
+.git/**
+.gitignore
+.vscode/**
+node_modules/**
+scripts/**
+src/**
+webview/**
+tsconfig*.json
+vite.config.ts
+pnpm-lock.yaml
+pnpm-workspace.yaml
+**/*.map
+dist/webview/vditor/dist/ts/**
+dist/webview/vditor/dist/types/**
+dist/webview/vditor/dist/*.d.ts
+dist/webview/vditor/dist/index.js
+dist/webview/vditor/dist/method.js

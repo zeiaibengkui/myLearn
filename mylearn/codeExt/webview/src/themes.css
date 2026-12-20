@@ -1,0 +1,210 @@
+html[data-mylearn-theme] {
+    color-scheme: dark;
+}
+
+html[data-mylearn-theme="solarized"],
+html[data-mylearn-theme="warm-light"],
+html[data-mylearn-theme="dim-light"],
+html[data-mylearn-theme="orange-heart"] {
+    color-scheme: light;
+}
+
+html.vscode-dark[data-mylearn-theme="vscode"],
+html[data-mylearn-theme="vscode"] body.vscode-dark {
+    color-scheme: dark;
+}
+
+html.vscode-light[data-mylearn-theme="vscode"],
+html[data-mylearn-theme="vscode"] body.vscode-light {
+    color-scheme: light;
+}
+
+html[data-mylearn-theme] .editor-app,
+html[data-mylearn-theme] .editor-status {
+    color: var(--ml-text);
+    background: var(--ml-bg);
+}
+
+html[data-mylearn-theme] .editor-status {
+    border-top-color: var(--ml-border);
+}
+
+html[data-mylearn-theme] .vditor {
+    --border-color: var(--ml-border);
+    --second-color: var(--ml-muted);
+    --panel-background-color: var(--ml-bg);
+    --panel-shadow: 0 2px 10px rgb(0 0 0 / 32%);
+    --toolbar-background-color: var(--ml-toolbar-bg);
+    --toolbar-icon-color: var(--ml-text);
+    --toolbar-icon-hover-color: var(--ml-accent);
+    --textarea-background-color: var(--ml-bg);
+    --textarea-text-color: var(--ml-text);
+    --resize-icon-color: var(--ml-muted);
+    --resize-background-color: var(--ml-toolbar-bg);
+    --resize-hover-icon-color: var(--ml-accent);
+    --resize-hover-background-color: var(--ml-border);
+    --count-background-color: color-mix(in srgb, var(--ml-accent) 22%, transparent);
+    --heading-border-color: var(--ml-border);
+    --blockquote-color: var(--ml-muted);
+    --ir-heading-color: var(--ml-heading);
+    --ir-title-color: var(--ml-muted);
+    --ir-bi-color: var(--ml-accent);
+    --ir-link-color: var(--ml-link);
+    --ir-bracket-color: var(--ml-link);
+    --ir-paren-color: var(--ml-string);
+    color: var(--ml-text);
+    background: var(--ml-bg);
+}
+
+html[data-mylearn-theme] .vditor-toolbar {
+    border-bottom-color: var(--ml-border);
+    background: var(--ml-toolbar-bg);
+}
+
+html[data-mylearn-theme] .vditor-toolbar__item button {
+    color: var(--ml-text);
+}
+
+html[data-mylearn-theme] .vditor-toolbar__item button:hover {
+    color: var(--ml-accent);
+    background: color-mix(in srgb, var(--ml-accent) 16%, transparent);
+}
+
+html[data-mylearn-theme="github-dark"] {
+    --ml-bg: #0d1117;
+    --ml-text: #adbac7;
+    --ml-muted: #768390;
+    --ml-border: #444c56;
+    --ml-toolbar-bg: #161b22;
+    --ml-accent: #539bf5;
+    --ml-heading: #e6edf3;
+    --ml-link: #539bf5;
+    --ml-string: #57ab5a;
+}
+
+html[data-mylearn-theme="dracula"] {
+    --ml-bg: #282a36;
+    --ml-text: #f8f8f2;
+    --ml-muted: #6272a4;
+    --ml-border: #44475a;
+    --ml-toolbar-bg: #21222c;
+    --ml-accent: #8be9fd;
+    --ml-heading: #bd93f9;
+    --ml-link: #8be9fd;
+    --ml-string: #50fa7b;
+}
+
+html[data-mylearn-theme="nord"] {
+    --ml-bg: #2e3440;
+    --ml-text: #d8dee9;
+    --ml-muted: #616e88;
+    --ml-border: #434c5e;
+    --ml-toolbar-bg: #272c36;
+    --ml-accent: #88c0d0;
+    --ml-heading: #b48ead;
+    --ml-link: #88c0d0;
+    --ml-string: #a3be8c;
+}
+
+html[data-mylearn-theme="one-dark"] {
+    --ml-bg: #282c34;
+    --ml-text: #abb2bf;
+    --ml-muted: #5c6370;
+    --ml-border: #3f4451;
+    --ml-toolbar-bg: #21252b;
+    --ml-accent: #61afef;
+    --ml-heading: #c678dd;
+    --ml-link: #61afef;
+    --ml-string: #98c379;
+}
+
+html[data-mylearn-theme="monokai"] {
+    --ml-bg: #272822;
+    --ml-text: #f8f8f2;
+    --ml-muted: #75715e;
+    --ml-border: #49483e;
+    --ml-toolbar-bg: #1e1f1c;
+    --ml-accent: #66d9ef;
+    --ml-heading: #ae81ff;
+    --ml-link: #66d9ef;
+    --ml-string: #a6e22e;
+}
+
+html[data-mylearn-theme="solarized"] {
+    --ml-bg: #fdf6e3;
+    --ml-text: #657b83;
+    --ml-muted: #93a1a1;
+    --ml-border: #ddd6c1;
+    --ml-toolbar-bg: #eee8d5;
+    --ml-accent: #268bd2;
+    --ml-heading: #586e75;
+    --ml-link: #268bd2;
+    --ml-string: #859900;
+}
+
+html[data-mylearn-theme="warm-light"] {
+    --ml-bg: #fffcfa;
+    --ml-text: #44403c;
+    --ml-muted: #78716c;
+    --ml-border: #e5ddd5;
+    --ml-toolbar-bg: #f0ebe7;
+    --ml-accent: #f97316;
+    --ml-heading: #292524;
+    --ml-link: #ea580c;
+    --ml-string: #16a34a;
+}
+
+html[data-mylearn-theme="dim-light"] {
+    --ml-bg: #f1f5f9;
+    --ml-text: #1f2937;
+    --ml-muted: #6b7280;
+    --ml-border: #cbd5e1;
+    --ml-toolbar-bg: #d5dde8;
+    --ml-accent: #3b82f6;
+    --ml-heading: #111827;
+    --ml-link: #2563eb;
+    --ml-string: #059669;
+}
+
+html[data-mylearn-theme="orange-heart"] {
+    --ml-bg: #fffaf7;
+    --ml-text: #3f3a37;
+    --ml-muted: #8a817c;
+    --ml-border: #f0ded5;
+    --ml-toolbar-bg: #fff3ee;
+    --ml-accent: #ef7060;
+    --ml-heading: #292524;
+    --ml-link: #ef7060;
+    --ml-string: #2f855a;
+}
+
+html[data-mylearn-theme="vscode"] {
+    --ml-bg: var(--vscode-editor-background);
+    --ml-text: var(--vscode-editor-foreground);
+    --ml-muted: var(--vscode-descriptionForeground);
+    --ml-border: var(--vscode-panel-border);
+    --ml-toolbar-bg: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+    --ml-accent: var(--vscode-focusBorder, var(--vscode-button-background));
+    --ml-heading: var(--vscode-editor-foreground);
+    --ml-link: var(--vscode-textLink-foreground);
+    --ml-string: var(--vscode-symbolIcon-stringForeground, var(--vscode-editor-foreground));
+}
+
+html[data-mylearn-theme="vscode"] .vditor {
+    --resize-hover-background-color: var(--vscode-scrollbarSlider-activeBackground);
+    --toolbar-icon-hover-color: var(--vscode-editor-foreground);
+}
+
+html[data-mylearn-theme="vscode"] .vditor-toolbar__item button:hover {
+    color: var(--vscode-editor-foreground);
+    background: var(--vscode-toolbar-hoverBackground);
+}
+
+html[data-mylearn-theme="vscode"] .vditor {
+    font-family: var(--vscode-font-family);
+}
+
+html[data-mylearn-theme="vscode"] .vditor-reset,
+html[data-mylearn-theme="vscode"] .vditor-sv {
+    font-family: var(--vscode-editor-font-family);
+}

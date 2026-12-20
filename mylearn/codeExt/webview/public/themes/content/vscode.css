@@ -1,0 +1,27 @@
+@import url("./base.css");
+
+:root {
+    --ct-bg: var(--vscode-editor-background);
+    --ct-text: var(--vscode-editor-foreground);
+    --ct-heading: var(--vscode-editor-foreground);
+    --ct-muted: var(--vscode-descriptionForeground);
+    --ct-border: var(--vscode-panel-border);
+    --ct-surface: var(--vscode-textBlockQuote-background, transparent);
+    --ct-accent: var(--vscode-textBlockQuote-border, var(--vscode-focusBorder));
+    --ct-link: var(--vscode-textLink-foreground);
+    --ct-code-bg: var(--vscode-textCodeBlock-background, var(--vscode-editor-background));
+    --ct-code-text: var(--vscode-editor-foreground);
+}
+
+.vditor ::selection {
+    color: var(--vscode-editor-selectionForeground, inherit);
+    background: var(--vscode-editor-selectionBackground);
+}
+
+.vditor-reset blockquote {
+    color: var(--vscode-editor-foreground);
+}
+
+.vditor-reset code:not(.hljs):not(.highlight-chroma) {
+    color: var(--vscode-textPreformat-foreground, var(--vscode-editor-foreground));
+}

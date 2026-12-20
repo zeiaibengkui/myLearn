@@ -1,0 +1,14 @@
+@import url("./base.css");
+
+:root {
+    --ct-bg: #0d1117;
+    --ct-text: #adbac7;
+    --ct-heading: #e6edf3;
+    --ct-muted: #768390;
+    --ct-border: #444c56;
+    --ct-surface: #161b22;
+    --ct-accent: #539bf5;
+    --ct-link: #539bf5;
+    --ct-code-bg: #1c2128;
+    --ct-code-text: #adbac7;
+}
