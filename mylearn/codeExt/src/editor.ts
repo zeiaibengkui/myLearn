@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { resolveEditorTheme } from "./editorTheme";
+import { extractHeadingToFile, type ExtractHeadingPayload } from "./refactor";
 import { loadWebviewHtml } from "./webview";
 
 type EditorMessage =
@@ -7,7 +8,8 @@ type EditorMessage =
     | { type: "change"; text: string }
     | { type: "save" }
     | { type: "openExternal"; url: string }
-    | { type: "formatError"; message: string };
+    | { type: "formatError"; message: string }
+    | { type: "extractHeading"; payload: ExtractHeadingPayload };
 
 export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     static readonly viewType = "mylearn.markdownEditor";
@@ -26,6 +28,16 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
             return;
         }
         void this.activePanel.webview.postMessage({ type: "format" });
+    }
+
+    extractActive(): void {
+        if (!this.activePanel) {
+            void vscode.window.showWarningMessage(
+                "Open a Markdown file with the myLearn editor first."
+            );
+            return;
+        }
+        void this.activePanel.webview.postMessage({ type: "extractHeading" });
     }
 
     async resolveCustomTextEditor(
@@ -87,6 +99,11 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
                     void vscode.window.showErrorMessage(
                         `Lute formatting failed: ${data.message}`
                     );
+                    return;
+                }
+
+                if (data.type === "extractHeading") {
+                    await extractHeadingToFile(document, data.payload);
                     return;
                 }
 

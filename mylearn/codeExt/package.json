@@ -2,7 +2,7 @@
     "name": "mylearn-vscode",
     "displayName": "myLearn",
     "description": "Browse a myLearn knowledge base and edit Markdown with Vditor.",
-    "version": "0.3.2",
+    "version": "0.3.4",
     "publisher": "zeiaibengkui",
     "license": "ISC",
     "repository": {
@@ -23,10 +23,13 @@
         "myLearn"
     ],
     "activationEvents": [
+        "onLanguage:markdown",
         "onView:mylearn.files",
         "onCommand:mylearn.openGraph",
         "onCustomEditor:mylearn.markdownEditor",
-        "onCommand:mylearn.openMarkdownEditor"
+        "onCommand:mylearn.openMarkdownEditor",
+        "onCommand:mylearn.formatMarkdown",
+        "onCommand:mylearn.extractHeading"
     ],
     "main": "./dist/extension.js",
     "scripts": {
@@ -88,7 +91,15 @@
                 "command": "mylearn.formatMarkdown",
                 "title": "Format Markdown with Lute",
                 "category": "myLearn",
-                "icon": "$(wand)"
+                "icon": "$(wand)",
+                "enablement": "activeCustomEditorId == mylearn.markdownEditor || editorLangId == markdown"
+            },
+            {
+                "command": "mylearn.extractHeading",
+                "title": "Extract Heading to File",
+                "category": "myLearn",
+                "icon": "$(go-to-file)",
+                "enablement": "activeCustomEditorId == mylearn.markdownEditor || editorLangId == markdown"
             }
         ],
         "customEditors": [
@@ -126,6 +137,11 @@
                     "command": "mylearn.formatMarkdown",
                     "when": "activeCustomEditorId == mylearn.markdownEditor",
                     "group": "navigation@1"
+                },
+                {
+                    "command": "mylearn.extractHeading",
+                    "when": "activeCustomEditorId == mylearn.markdownEditor",
+                    "group": "navigation@2"
                 }
             ],
             "view/title": [
@@ -151,6 +167,14 @@
                 }
             ]
         },
+        "keybindings": [
+            {
+                "command": "mylearn.extractHeading",
+                "key": "ctrl+shift+r",
+                "mac": "cmd+shift+r",
+                "when": "editorTextFocus && editorLangId == markdown"
+            }
+        ],
         "configuration": {
             "title": "myLearn",
             "properties": {

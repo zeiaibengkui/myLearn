@@ -3,6 +3,7 @@
 .vscode/**
 node_modules/**
 scripts/**
+shared/**
 src/**
 webview/**
 tsconfig*.json

@@ -10,5 +10,5 @@
         "noEmit": true,
         "types": ["vite/client"]
     },
-    "include": ["webview/src/**/*.ts", "webview/src/**/*.tsx"]
+    "include": ["webview/src/**/*.ts", "webview/src/**/*.tsx", "shared/**/*.ts"]
 }

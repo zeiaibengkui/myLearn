@@ -4,6 +4,10 @@ import Vditor from "vditor";
 import "vditor/dist/index.css";
 import vditorIcons from "../../node_modules/vditor/dist/js/icons/ant.js?raw";
 import { onHostMessage, postMessage } from "./bridge";
+import {
+    extractHeadingSection,
+    type LuteJsonRenderer,
+} from "../../shared/headingRefactor";
 import "./editor.css";
 import "./themes.css";
 
@@ -41,7 +45,134 @@ type HostMessage =
     | { type: "saved" }
     | { type: "theme"; theme: EditorTheme }
     | { type: "formatOptions"; options: FormatOptions }
-    | { type: "format" };
+    | { type: "format" }
+    | { type: "extractHeading" };
+
+function editorRoot(instance: Vditor): HTMLElement {
+    switch (instance.vditor.currentMode) {
+        case "sv":
+            return instance.vditor.sv!.element;
+        case "wysiwyg":
+            return instance.vditor.wysiwyg!.element;
+        default:
+            return instance.vditor.ir!.element;
+    }
+}
+
+function headingElements(instance: Vditor, root: HTMLElement): HTMLElement[] {
+    if (instance.vditor.currentMode === "sv") {
+        const markers = Array.from(
+            root.querySelectorAll<HTMLElement>(".vditor-sv__marker--heading")
+        );
+        return markers.filter((marker) => {
+            let previous = marker.previousSibling;
+            while (previous) {
+                if (
+                    previous instanceof Element &&
+                    previous.getAttribute("data-type") === "newline"
+                ) {
+                    break;
+                }
+                if (
+                    previous instanceof Element &&
+                    /^(?:blockquote|li|task|padding)-marker$/.test(
+                        previous.getAttribute("data-type") ?? ""
+                    )
+                ) {
+                    return false;
+                }
+                previous = previous.previousSibling;
+            }
+            return true;
+        });
+    }
+    return Array.from(root.children).filter(
+        (child): child is HTMLElement =>
+            child instanceof HTMLElement && /^H[1-6]$/.test(child.tagName)
+    );
+}
+
+function headingTitle(heading: HTMLElement, mode: EditorMode): string {
+    if (mode === "sv") {
+        let value = "";
+        let sibling = heading.nextSibling;
+        while (sibling) {
+            if (
+                sibling instanceof Element &&
+                sibling.getAttribute("data-type") === "newline"
+            ) {
+                break;
+            }
+            value += sibling.textContent ?? "";
+            sibling = sibling.nextSibling;
+        }
+        return value.replace(/[*_`~]/g, "").trim() || "Untitled";
+    }
+
+    const clone = heading.cloneNode(true) as HTMLElement;
+    clone
+        .querySelectorAll(
+            ".vditor-ir__marker--heading, [data-type='heading-marker']"
+        )
+        .forEach((marker) => marker.remove());
+    return clone.textContent?.replace(/[*_`~]/g, "").trim() || "Untitled";
+}
+
+function activeHeading(
+    instance: Vditor,
+    savedRange?: Range
+): { index: number; title: string } | undefined {
+    const root = editorRoot(instance);
+    const selection = window.getSelection();
+    const currentRange =
+        selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : undefined;
+    const range =
+        currentRange &&
+        root.contains(currentRange.startContainer) &&
+        root.contains(currentRange.endContainer)
+            ? currentRange
+            : savedRange;
+    if (!range || !root.contains(range.startContainer)) return undefined;
+
+    const headings = headingElements(instance, root);
+    if (headings.length === 0) return undefined;
+
+    let index = -1;
+    if (instance.vditor.currentMode !== "sv") {
+        const startElement =
+            range.startContainer instanceof Element
+                ? range.startContainer
+                : range.startContainer.parentElement;
+        const closest = startElement?.closest("h1, h2, h3, h4, h5, h6");
+        if (closest) index = headings.indexOf(closest as HTMLElement);
+    }
+
+    if (index === -1) {
+        let reference: Node = range.startContainer;
+        if (reference === root) {
+            const previous = root.childNodes[Math.max(0, range.startOffset - 1)];
+            if (!previous) return undefined;
+            reference = previous;
+        }
+        headings.forEach((heading, headingIndex) => {
+            if (
+                heading === reference ||
+                heading.contains(reference) ||
+                (heading.compareDocumentPosition(reference) &
+                    Node.DOCUMENT_POSITION_FOLLOWING) !==
+                    0
+            ) {
+                index = headingIndex;
+            }
+        });
+    }
+
+    if (index < 0) return undefined;
+    return {
+        index,
+        title: headingTitle(headings[index], instance.vditor.currentMode),
+    };
+}
 
 function ensureVditorIcons(): void {
     if (document.getElementById("vditorIconScript")) return;
@@ -54,6 +185,7 @@ function ensureVditorIcons(): void {
 function MarkdownEditor() {
     const host = useRef<HTMLDivElement>(null);
     const editor = useRef<Vditor | undefined>(undefined);
+    const lastEditorRange = useRef<Range | undefined>(undefined);
     const applyingExternalValue = useRef(false);
     const pendingChange = useRef<number | undefined>(undefined);
     const formatOptions = useRef<FormatOptions>({
@@ -98,6 +230,27 @@ function MarkdownEditor() {
                 message: error instanceof Error ? error.message : String(error),
             });
         }
+    };
+
+    const extractHeading = () => {
+        const instance = editor.current;
+        if (!instance) return;
+        const target = activeHeading(instance, lastEditorRange.current);
+        if (!target) {
+            instance.tip("Place the cursor inside a heading section first.", 2600);
+            return;
+        }
+        const result = extractHeadingSection(
+            instance.getValue(),
+            target.index,
+            instance.vditor.lute as unknown as LuteJsonRenderer,
+            target.title
+        );
+        if (!result.ok) {
+            instance.tip(result.message, 3600);
+            return;
+        }
+        postMessage({ type: "extractHeading", payload: result.payload });
     };
 
     useEffect(() => {
@@ -154,6 +307,13 @@ function MarkdownEditor() {
                                 '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 5 5"/><path d="M3 21h18"/><path d="M7 17 3 21l4-1 11-11-3-3L7 17Z"/><path d="M14 8h6v2h-6z"/></svg>',
                             click: formatWithLute,
                         },
+                        {
+                            name: "extract-heading",
+                            tip: "Extract heading section to file",
+                            icon:
+                                '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h7"/><path d="M7.5 6v12"/><path d="M4 18h7"/><path d="M13 11h7"/><path d="m17 8 3 3-3 3"/></svg>',
+                            click: extractHeading,
+                        },
                     ],
                     input: () => {
                         if (applyingExternalValue.current) return;
@@ -189,6 +349,8 @@ function MarkdownEditor() {
                 formatOptions.current = message.options;
             } else if (message.type === "format") {
                 formatWithLute();
+            } else if (message.type === "extractHeading") {
+                extractHeading();
             }
         });
 
@@ -208,14 +370,28 @@ function MarkdownEditor() {
             postMessage({ type: "openExternal", url: href });
         };
 
+        const selectionHandler = () => {
+            const instance = editor.current;
+            if (!instance) return;
+            const selection = window.getSelection();
+            if (!selection || selection.rangeCount === 0) return;
+            const root = editorRoot(instance);
+            const range = selection.getRangeAt(0);
+            if (root.contains(range.startContainer) && root.contains(range.endContainer)) {
+                lastEditorRange.current = range.cloneRange();
+            }
+        };
+
         window.addEventListener("keydown", keydown, true);
         document.addEventListener("click", links, true);
+        document.addEventListener("selectionchange", selectionHandler);
         postMessage({ type: "ready" });
 
         return () => {
             window.clearTimeout(pendingChange.current);
             window.removeEventListener("keydown", keydown, true);
             document.removeEventListener("click", links, true);
+            document.removeEventListener("selectionchange", selectionHandler);
             remove();
             editor.current?.destroy();
             editor.current = undefined;

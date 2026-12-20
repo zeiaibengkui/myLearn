@@ -3,6 +3,8 @@ import { addFile, addFolder } from "./create";
 import { MarkdownEditorProvider } from "./editor";
 import { KnowledgeTreeProvider } from "./files";
 import { GraphPanel } from "./graphView";
+import { createLuteFormattingProvider, formatTextEditorWithLute } from "./lute";
+import { extractHeadingFromTextEditor } from "./refactor";
 
 export function activate(context: vscode.ExtensionContext): void {
     const graphPanel = new GraphPanel(context.extensionUri);
@@ -48,6 +50,10 @@ export function activate(context: vscode.ExtensionContext): void {
                 supportsMultipleEditorsPerDocument: true,
             }
         ),
+        vscode.languages.registerDocumentFormattingEditProvider(
+            { language: "markdown" },
+            createLuteFormattingProvider(context.extensionUri)
+        ),
         vscode.commands.registerCommand("mylearn.openMarkdownEditor", async () => {
             const editor = vscode.window.activeTextEditor;
             if (!editor || !editor.document.uri.path.toLowerCase().endsWith(".md")) {
@@ -65,9 +71,22 @@ export function activate(context: vscode.ExtensionContext): void {
             await graphPanel.refresh();
         }),
         vscode.commands.registerCommand("mylearn.openFile", openFile),
-        vscode.commands.registerCommand("mylearn.formatMarkdown", () =>
-            markdownEditorProvider.formatActive()
-        ),
+        vscode.commands.registerCommand("mylearn.formatMarkdown", async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (editor?.document.languageId === "markdown") {
+                await formatTextEditorWithLute(editor, context.extensionUri);
+                return;
+            }
+            markdownEditorProvider.formatActive();
+        }),
+        vscode.commands.registerCommand("mylearn.extractHeading", async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (editor?.document.languageId === "markdown") {
+                await extractHeadingFromTextEditor(editor, context.extensionUri);
+                return;
+            }
+            markdownEditorProvider.extractActive();
+        }),
         vscode.commands.registerCommand("mylearn.addFile", () =>
             addFile(treeView.selection[0], currentUri, refreshAfterCreate)
         ),
