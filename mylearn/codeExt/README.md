@@ -4,8 +4,8 @@ This extension adds two views under the **myLearn** Activity Bar item:
 
 - **Knowledge Base** — a native VS Code file tree for `problems/` and `notes/`,
   with native Add File and Add Folder title actions.
-- **Graph** — a compact relation graph generated from Luogu problem IDs and
-  relative Markdown links.
+- **Graph** — a compact Markmap generated from every file's H1 and nested
+  Markdown headings/list items. Paragraph notes appear as Markmap note dots.
 
 It also contributes an optional **myLearn Markdown Editor** backed by
 [Vditor](https://github.com/Vanessa219/vditor). VS Code remains the document
@@ -43,7 +43,8 @@ Settings:
   variables into the Vditor interface and Markdown preview, so it follows the
   active workbench theme rather than only its light/dark mode.
 
-The Graph view follows the active file and focuses its node automatically.
+The Graph view follows the active file, expands its heading branch, and
+focuses that file's H1 node automatically.
 
 Add File and Add Folder use the selected tree folder. If a file is selected,
 the new item is created in its parent directory; with no selection, the active

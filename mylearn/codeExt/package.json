@@ -2,7 +2,7 @@
     "name": "mylearn-vscode",
     "displayName": "myLearn",
     "description": "Browse a myLearn knowledge base and edit Markdown with Vditor.",
-    "version": "0.1.4",
+    "version": "0.2.0",
     "publisher": "zeiaibengkui",
     "license": "ISC",
     "repository": {
@@ -41,7 +41,8 @@
         "@types/vscode": "^1.90.0",
         "@vitejs/plugin-react": "^5.0.0",
         "@vscode/vsce": "^3.6.0",
-        "cytoscape": "^3.34.1",
+        "@markmap/parse": "^1.1.2",
+        "@markmap/view": "^1.1.2",
         "esbuild": "^0.25.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",

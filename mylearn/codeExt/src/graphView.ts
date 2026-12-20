@@ -74,9 +74,7 @@ export class GraphViewProvider implements vscode.WebviewViewProvider {
 
         try {
             const snapshot = await buildGraph(await findKnowledgeRoots());
-            this.allowedUris = new Set(
-                snapshot.nodes.flatMap((node) => node.uri ? [node.uri] : [])
-            );
+            this.allowedUris = new Set(snapshot.files.map((file) => file.uri));
             await this.post({ type: "graph", snapshot });
             if (this.currentFile) {
                 await this.post({ type: "currentFile", uri: this.currentFile });

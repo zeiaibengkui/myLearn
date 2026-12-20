@@ -1,26 +1,37 @@
-import * as vscode from "vscode";
 import path from "node:path";
-import { fileExists, readText, uriKey, type KnowledgeRoot } from "./kb";
+import * as vscode from "vscode";
+import { readText, uriKey, type KnowledgeRoot } from "./kb";
 
-export interface GraphNode {
-    id: string;
-    label: string;
-    kind: "problem" | "note" | "category" | "external";
-    group: string;
-    degree: number;
-    uri?: string;
-    externalUrl?: string;
+interface MindmapInline {
+    type: string;
+    value?: string;
+    url?: string;
+    children?: MindmapInline[];
+    [key: string]: unknown;
 }
 
-export interface GraphEdge {
-    source: string;
-    target: string;
-    kind: "group" | "ref";
+export interface MindmapNode {
+    id: string;
+    type: string;
+    content: MindmapInline[];
+    notes: unknown[];
+    data: Record<string, unknown>;
+    children: MindmapNode[];
+}
+
+type MarkmapParser = {
+    parse(markdown: string): { root: MindmapNode };
+};
+
+export interface GraphFile {
+    nodeId: string;
+    uri: string;
+    title: string;
 }
 
 export interface GraphSnapshot {
-    nodes: GraphNode[];
-    edges: GraphEdge[];
+    mindmap: MindmapNode;
+    files: GraphFile[];
     generatedAt: number;
 }
 
@@ -30,11 +41,7 @@ interface NoteEntry {
     kind: "problem" | "note";
     group: string;
     title: string;
-    fallback: string;
 }
-
-const luoguProblemRe = /luogu\.com\.cn\/problem\/([A-Za-z0-9_]+)/g;
-const relativeLinkRe = /\]\((?!https?:|mailto:|#)([^)\s]+)\)/g;
 
 function pathName(uri: vscode.Uri): string {
     const parts = decodeURIComponent(uri.path).split("/").filter(Boolean);
@@ -59,7 +66,10 @@ async function markdownFiles(uri: vscode.Uri): Promise<vscode.Uri[]> {
         return [];
     }
     return entries
-        .filter(([name, type]) => Boolean(type & vscode.FileType.File) && name.toLowerCase().endsWith(".md"))
+        .filter(
+            ([name, type]) =>
+                Boolean(type & vscode.FileType.File) && name.toLowerCase().endsWith(".md")
+        )
         .map(([name]) => vscode.Uri.joinPath(uri, name))
         .sort((a, b) => a.path.localeCompare(b.path));
 }
@@ -91,10 +101,12 @@ async function collectNotes(root: KnowledgeRoot): Promise<NoteEntry[]> {
     try {
         categories = await vscode.workspace.fs.readDirectory(problemsUri);
     } catch {
-        // A KB may have notes only.
+        // A knowledge base may have notes only.
     }
 
-    for (const [category, categoryType] of categories.sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [category, categoryType] of categories.sort(([a], [b]) =>
+        a.localeCompare(b)
+    )) {
         if (!(categoryType & vscode.FileType.Directory) || category.startsWith(".")) continue;
         const categoryUri = vscode.Uri.joinPath(problemsUri, category);
         let problemDirs: [string, vscode.FileType][] = [];
@@ -118,7 +130,6 @@ async function collectNotes(root: KnowledgeRoot): Promise<NoteEntry[]> {
                 kind: "problem",
                 group: category,
                 title: titleFromText(text, name),
-                fallback: name,
             });
         }
     }
@@ -139,142 +150,137 @@ async function collectNotes(root: KnowledgeRoot): Promise<NoteEntry[]> {
             kind: "note",
             group,
             title: titleFromText(text, name.toLowerCase() === "index" ? parent : name),
-            fallback: name,
         });
     }
 
     return notes;
 }
 
-function ownPid(entry: NoteEntry): string {
-    return entry.title.split(/\s+/)[0];
-}
-
-function references(body: string): { pids: string[]; links: string[] } {
-    const clean = body.replace(/```[\s\S]*?```/g, "");
-    return {
-        pids: [...new Set([...clean.matchAll(luoguProblemRe)].map((match) => match[1]))],
-        links: [...new Set([...clean.matchAll(relativeLinkRe)].map((match) => match[1]))],
-    };
-}
-
-function resolveLink(source: vscode.Uri, link: string): string {
-    try {
-        const decoded = decodeURIComponent(link.replace(/[?#].*$/, ""));
-        return uriKey(source.with({ path: path.posix.resolve(path.posix.dirname(source.path), decoded) }));
-    } catch {
-        return "";
+function nodeId(prefix: string, value: string): string {
+    let hash = 2166136261;
+    for (const char of value) {
+        hash ^= char.codePointAt(0) ?? 0;
+        hash = Math.imul(hash, 16777619);
     }
+    return `${prefix}-${(hash >>> 0).toString(36)}`;
 }
 
-async function noteText(entry: NoteEntry): Promise<string> {
-    const files = entry.kind === "problem"
-        ? await markdownFiles(vscode.Uri.joinPath(entry.uri, ".."))
-        : [entry.uri];
-    const bodies = await Promise.all(files.map(async (uri) => bodyFromText(await readText(uri))));
-    return bodies.join("\n\n");
+function textContent(value: string): MindmapInline[] {
+    return [{ type: "text", value }];
+}
+
+function linkContent(url: string, children: MindmapInline[]): MindmapInline[] {
+    return [{ type: "link", url, children }];
+}
+
+function headingDepth(node: MindmapNode): number {
+    return typeof node.data.depth === "number" ? node.data.depth : 0;
+}
+
+function inlineText(items: MindmapInline[]): string {
+    return items
+        .map((item) => {
+            if ("value" in item && typeof item.value === "string") return item.value;
+            if (item.children) return inlineText(item.children);
+            return "";
+        })
+        .join("");
+}
+
+function plainText(node: MindmapNode): string {
+    return inlineText(node.content).trim();
+}
+
+function fileBranch(
+    entry: NoteEntry,
+    id: string,
+    body: string,
+    parse: MarkmapParser["parse"]
+): MindmapNode {
+    const parsed = parse(body).root;
+    let label = entry.title;
+    let children = parsed.children;
+    let notes = parsed.notes;
+
+    if (parsed.type === "heading" && headingDepth(parsed) === 1) {
+        label = plainText(parsed) || entry.title;
+        children = parsed.children;
+        notes = parsed.notes;
+    } else if (parsed.type === "root") {
+        const h1 = parsed.children.find(
+            (node) => node.type === "heading" && headingDepth(node) === 1
+        );
+        if (h1) {
+            label = plainText(h1) || entry.title;
+            children = h1.children;
+            notes = h1.notes;
+        }
+    } else {
+        children = [parsed];
+        notes = [];
+    }
+
+    const uri = entry.uri.toString();
+    return {
+        id,
+        type: "heading",
+        content: linkContent(`#${id}`, textContent(label)),
+        notes,
+        data: {
+            depth: 2,
+            mylearnFile: true,
+            mylearnUri: uri,
+            mylearnKind: entry.kind,
+            mylearnGroup: entry.group,
+            mylearnTitle: entry.title,
+        },
+        children,
+    };
 }
 
 export async function buildGraph(roots: KnowledgeRoot[]): Promise<GraphSnapshot> {
-    const nodes = new Map<string, GraphNode>();
-    const edgeKeys = new Set<string>();
-    const edges: GraphEdge[] = [];
-
-    const addNode = (node: GraphNode) => {
-        if (!nodes.has(node.id)) nodes.set(node.id, node);
+    const { parse } = (await import("@markmap/parse")) as unknown as MarkmapParser;
+    const mindmap: MindmapNode = {
+        id: "root",
+        type: "root",
+        content: textContent("myLearn"),
+        notes: [],
+        data: {},
+        children: [],
     };
-    const addEdge = (source: string, target: string, kind: GraphEdge["kind"]) => {
-        if (source === target) return;
-        const key = `${kind}:${source}:${target}`;
-        if (edgeKeys.has(key)) return;
-        edgeKeys.add(key);
-        edges.push({ source, target, kind });
-    };
+    const groups = new Map<string, MindmapNode>();
+    const files: GraphFile[] = [];
 
     for (const root of roots) {
-        const entries = await collectNotes(root);
-        const rootId = uriKey(root.uri);
-        const nodeId = (entry: NoteEntry) => `note:${uriKey(entry.uri)}`;
+        for (const entry of await collectNotes(root)) {
+            const groupKey = `${uriKey(root.uri)}:${entry.kind}:${entry.group}`;
+            let group = groups.get(groupKey);
+            if (!group) {
+                group = {
+                    id: nodeId("group", groupKey),
+                    type: "heading",
+                    content: textContent(entry.group),
+                    notes: [],
+                    data: {
+                        depth: 1,
+                        mylearnGroup: groupKey,
+                    },
+                    children: [],
+                };
+                groups.set(groupKey, group);
+                mindmap.children.push(group);
+            }
 
-        for (const entry of entries) {
-            addNode({
-                id: nodeId(entry),
-                label: entry.title,
-                kind: entry.kind,
-                group: entry.group,
-                degree: 0,
+            const fileId = nodeId("file", uriKey(entry.uri));
+            const text = await readText(entry.uri);
+            group.children.push(fileBranch(entry, fileId, bodyFromText(text), parse));
+            files.push({
+                nodeId: fileId,
                 uri: entry.uri.toString(),
+                title: entry.title,
             });
-            const groupId = `group:${rootId}:${entry.group}`;
-            addNode({
-                id: groupId,
-                label: entry.group,
-                kind: "category",
-                group: entry.group,
-                degree: 0,
-            });
-            addEdge(groupId, nodeId(entry), "group");
-        }
-
-        const byPid = new Map<string, NoteEntry>();
-        const byFile = new Map<string, NoteEntry>();
-        for (const entry of entries) {
-            byPid.set(ownPid(entry).toLowerCase(), entry);
-            byFile.set(uriKey(entry.uri), entry);
-            const basename = pathName(entry.uri).replace(/\.md$/i, "").toLowerCase();
-            if (basename === "problem" || basename === "index") {
-                byFile.set(
-                    uriKey(entry.uri.with({ path: path.posix.dirname(entry.uri.path) })),
-                    entry
-                );
-            }
-        }
-
-        for (const entry of entries) {
-            const refs = references(await noteText(entry));
-            for (const pid of refs.pids) {
-                if (pid.toLowerCase() === ownPid(entry).toLowerCase()) continue;
-                const target = byPid.get(pid.toLowerCase());
-                if (target) {
-                    addEdge(nodeId(entry), nodeId(target), "ref");
-                } else {
-                    const id = `external:${pid.toLowerCase()}`;
-                    addNode({
-                        id,
-                        label: pid,
-                        kind: "external",
-                        group: "external",
-                        degree: 0,
-                        externalUrl: `https://www.luogu.com.cn/problem/${pid}`,
-                    });
-                    addEdge(nodeId(entry), id, "ref");
-                }
-            }
-
-            for (const link of refs.links) {
-                const target = byFile.get(resolveLink(entry.uri, link));
-                if (target) addEdge(nodeId(entry), nodeId(target), "ref");
-            }
         }
     }
 
-    for (const edge of edges) {
-        const source = nodes.get(edge.source);
-        const target = nodes.get(edge.target);
-        if (source) source.degree++;
-        if (target) target.degree++;
-    }
-
-    return {
-        nodes: [...nodes.values()],
-        edges,
-        generatedAt: Date.now(),
-    };
-}
-
-export async function hasKnowledgeFiles(root: KnowledgeRoot): Promise<boolean> {
-    return (
-        (await fileExists(vscode.Uri.joinPath(root.uri, "problems"))) ||
-        (await fileExists(vscode.Uri.joinPath(root.uri, "notes")))
-    );
+    return { mindmap, files, generatedAt: Date.now() };
 }

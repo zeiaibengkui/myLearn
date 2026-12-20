@@ -165,17 +165,16 @@ the CLI refuses to start without `.mylearn/config.json` in its CWD.
   the appearance toggle.
   Two pages are generated from the KB's own metadata instead of from markdown:
   `/timeline` (every note, newest first, month-grouped, filterable) and
-  `/graph` (a Cytoscape relation graph — notes as nodes, edges from category
-  hubs and from references inside the notes: Luogu pids and relative links,
-  with referenced pids that aren't in the KB linked back to Luogu). Both are
+  `/graph` (a Markmap mind map — each Markdown file is rooted at its H1, and
+  nested headings and list items become connected child nodes; paragraph notes
+  remain attached as Markmap popovers). Both are
   build-time Node loaders (`.vitepress/notes.ts` + one `.data.ts` per page);
   dates come from file mtimes, repaired from the tracked
   `.mylearn/index/latest.json` so a CI checkout doesn't restamp every note to
-  "today". Cytoscape is fetched from a CDN by that page only (both heavy
-  browser libraries are pinned in `.vitepress/theme/vendor.ts` and loaded from
-  `fastly.jsdelivr.net` — keeping them out of rollup took ~21s off every
-  build), and both components are imported by their page rather than
-  registered in the theme, so the data stays out of the shared bundle.
+  "today". `@markmap/parse` builds the tree at build time and `@markmap/view`
+  is loaded as a page-only browser chunk; both components are imported by
+  their page rather than registered in the theme, so the data stays out of the
+  shared bundle. Mermaid remains pinned to the CDN in `theme/vendor.ts`.
   Two content conveniences are patched into the markdown pipeline
   (`.vitepress/markdown.ts`). Inline math accepts whitespace beside the
   delimiter — `$ n$`, `$x$` and `$x $` all render, so notes can keep the

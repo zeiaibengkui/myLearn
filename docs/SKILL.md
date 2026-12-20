@@ -80,13 +80,11 @@ invocation. The CLI refuses to start unless it finds `.mylearn/config.json`
    comes from the disk tree (folded, only the current path open). To publish,
    push to GitHub, then repo Settings → Pages → Source: GitHub Actions.
    The scaffold also builds two overview pages from the KB's own metadata:
-   `/timeline` (every note, newest first) and `/graph` (a Cytoscape relation
-   graph). Both read the files at build time, so what you write feeds them: a
-   timeline date is the *file's* mtime (a note you touch today moves to the
-   top), and every Luogu pid or relative link in a note's prose becomes a graph
-   edge — cross-referencing related problems is what makes the graph worth
-   looking at. A pid referenced but not imported yet is fine: it renders as an
-   external node pointing back at Luogu.
+   `/timeline` (every note, newest first) and `/graph` (a Markmap mind map).
+   Both read the files at build time, so what you write feeds them: a timeline
+   date is the *file's* mtime (a note you touch today moves to the top), while
+   the graph roots every file at its first-level heading and uses nested
+   headings and list items as connected child nodes.
    Write math however the statement does — `$ n$`, `$x$` and `$x $` all
    render (the site patches the inline-math rule). ```mermaid fences draw as
    diagrams in the browser; the source stays in the page when JavaScript is
