@@ -2,14 +2,14 @@ import * as vscode from "vscode";
 import { addFile, addFolder } from "./create";
 import { MarkdownEditorProvider } from "./editor";
 import { KnowledgeTreeProvider } from "./files";
-import { GraphViewProvider } from "./graphView";
+import { GraphPanel } from "./graphView";
 
 export function activate(context: vscode.ExtensionContext): void {
-    const graphProvider = new GraphViewProvider(context.extensionUri);
+    const graphPanel = new GraphPanel(context.extensionUri);
     let currentUri: vscode.Uri | undefined;
     const setCurrentFile = (uri: vscode.Uri | undefined) => {
         currentUri = uri;
-        graphProvider.setCurrentFile(uri);
+        graphPanel.setCurrentFile(uri);
     };
     const openFile = async (uri: vscode.Uri) => {
         setCurrentFile(uri);
@@ -28,7 +28,7 @@ export function activate(context: vscode.ExtensionContext): void {
     });
     const refreshAfterCreate = () => {
         treeProvider.refresh();
-        void graphProvider.refresh();
+        void graphPanel.refresh();
     };
 
     const markdownEditorProvider = new MarkdownEditorProvider(
@@ -40,11 +40,6 @@ export function activate(context: vscode.ExtensionContext): void {
 
     context.subscriptions.push(
         treeView,
-        vscode.window.registerWebviewViewProvider(
-            GraphViewProvider.viewType,
-            graphProvider,
-            { webviewOptions: { retainContextWhenHidden: true } }
-        ),
         vscode.window.registerCustomEditorProvider(
             MarkdownEditorProvider.viewType,
             markdownEditorProvider,
@@ -67,7 +62,7 @@ export function activate(context: vscode.ExtensionContext): void {
         }),
         vscode.commands.registerCommand("mylearn.refresh", async () => {
             treeProvider.refresh();
-            await graphProvider.refresh();
+            await graphPanel.refresh();
         }),
         vscode.commands.registerCommand("mylearn.openFile", openFile),
         vscode.commands.registerCommand("mylearn.formatMarkdown", () =>
@@ -79,6 +74,7 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.commands.registerCommand("mylearn.addFolder", () =>
             addFolder(treeView.selection[0], currentUri, refreshAfterCreate)
         ),
+        vscode.commands.registerCommand("mylearn.openGraph", () => graphPanel.open()),
         vscode.window.onDidChangeActiveTextEditor((editor) => {
             if (editor) setCurrentFile(editor.document.uri);
         })
@@ -89,7 +85,7 @@ export function activate(context: vscode.ExtensionContext): void {
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
             treeProvider.refresh();
-            void graphProvider.refresh();
+            void graphPanel.refresh();
         }, 180);
     };
 
@@ -114,7 +110,6 @@ export function activate(context: vscode.ExtensionContext): void {
         })
     );
 
-    void graphProvider.refresh();
     if (vscode.window.activeTextEditor) {
         setCurrentFile(vscode.window.activeTextEditor.document.uri);
     }

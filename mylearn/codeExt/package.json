@@ -2,7 +2,7 @@
     "name": "mylearn-vscode",
     "displayName": "myLearn",
     "description": "Browse a myLearn knowledge base and edit Markdown with Vditor.",
-    "version": "0.2.0",
+    "version": "0.3.2",
     "publisher": "zeiaibengkui",
     "license": "ISC",
     "repository": {
@@ -24,7 +24,7 @@
     ],
     "activationEvents": [
         "onView:mylearn.files",
-        "onView:mylearn.graph",
+        "onCommand:mylearn.openGraph",
         "onCustomEditor:mylearn.markdownEditor",
         "onCommand:mylearn.openMarkdownEditor"
     ],
@@ -42,7 +42,10 @@
         "@vitejs/plugin-react": "^5.0.0",
         "@vscode/vsce": "^3.6.0",
         "@markmap/parse": "^1.1.2",
+        "@markmap/plugin-math": "^1.1.2",
+        "@markmap/render": "^1.1.2",
         "@markmap/view": "^1.1.2",
+        "d3-transition": "3.0.1",
         "esbuild": "^0.25.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
@@ -74,6 +77,12 @@
                 "title": "Add Folder",
                 "category": "myLearn",
                 "icon": "$(new-folder)"
+            },
+            {
+                "command": "mylearn.openGraph",
+                "title": "Open Graph",
+                "category": "myLearn",
+                "icon": "$(type-hierarchy)"
             },
             {
                 "command": "mylearn.formatMarkdown",
@@ -108,11 +117,6 @@
                 {
                     "id": "mylearn.files",
                     "name": "Knowledge Base"
-                },
-                {
-                    "id": "mylearn.graph",
-                    "name": "Graph",
-                    "type": "webview"
                 }
             ]
         },
@@ -136,9 +140,14 @@
                     "group": "navigation@2"
                 },
                 {
-                    "command": "mylearn.refresh",
+                    "command": "mylearn.openGraph",
                     "when": "view == mylearn.files",
                     "group": "navigation@3"
+                },
+                {
+                    "command": "mylearn.refresh",
+                    "when": "view == mylearn.files",
+                    "group": "navigation@4"
                 }
             ]
         },

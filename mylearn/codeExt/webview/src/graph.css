@@ -113,3 +113,16 @@ button:hover {
     color: var(--vscode-descriptionForeground);
     font-size: 10px;
 }
+
+@media (min-width: 640px) {
+    .graph-toolbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 12px;
+    }
+
+    .graph-canvas {
+        min-height: 300px;
+    }
+}

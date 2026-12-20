@@ -20,7 +20,7 @@ export interface MindmapNode {
 }
 
 type MarkmapParser = {
-    parse(markdown: string): { root: MindmapNode };
+    parse(markdown: string, options?: { plugins?: unknown[] }): { root: MindmapNode };
 };
 
 export interface GraphFile {
@@ -191,13 +191,21 @@ function plainText(node: MindmapNode): string {
     return inlineText(node.content).trim();
 }
 
+function scopeNodeIds(node: MindmapNode, scope: string): MindmapNode {
+    return {
+        ...node,
+        id: `${scope}-${node.id}`,
+        children: node.children.map((child) => scopeNodeIds(child, scope)),
+    };
+}
+
 function fileBranch(
     entry: NoteEntry,
     id: string,
     body: string,
-    parse: MarkmapParser["parse"]
+    parse: (markdown: string) => MindmapNode
 ): MindmapNode {
-    const parsed = parse(body).root;
+    const parsed = parse(body);
     let label = entry.title;
     let children = parsed.children;
     let notes = parsed.notes;
@@ -234,12 +242,29 @@ function fileBranch(
             mylearnGroup: entry.group,
             mylearnTitle: entry.title,
         },
-        children,
+        children: children.map((child) => scopeNodeIds(child, id)),
     };
 }
 
+function assertUniqueIds(root: MindmapNode): void {
+    const seen = new Set<string>();
+    const visit = (node: MindmapNode): void => {
+        if (seen.has(node.id)) {
+            throw new Error(`Duplicate Markmap node id: ${node.id}`);
+        }
+        seen.add(node.id);
+        for (const child of node.children) visit(child);
+    };
+    visit(root);
+}
+
 export async function buildGraph(roots: KnowledgeRoot[]): Promise<GraphSnapshot> {
-    const { parse } = (await import("@markmap/parse")) as unknown as MarkmapParser;
+    const [{ parse }, { remarkMath }] = (await Promise.all([
+        import("@markmap/parse"),
+        import("@markmap/plugin-math"),
+    ])) as unknown as [MarkmapParser, { remarkMath: unknown }];
+    const parseMarkdown = (markdown: string) =>
+        parse(markdown, { plugins: [remarkMath] }).root;
     const mindmap: MindmapNode = {
         id: "root",
         type: "root",
@@ -271,9 +296,9 @@ export async function buildGraph(roots: KnowledgeRoot[]): Promise<GraphSnapshot>
                 mindmap.children.push(group);
             }
 
-            const fileId = nodeId("file", uriKey(entry.uri));
+            const fileId = `file-${files.length.toString(36)}-${nodeId("file", uriKey(entry.uri)).slice(5)}`;
             const text = await readText(entry.uri);
-            group.children.push(fileBranch(entry, fileId, bodyFromText(text), parse));
+            group.children.push(fileBranch(entry, fileId, bodyFromText(text), parseMarkdown));
             files.push({
                 nodeId: fileId,
                 uri: entry.uri.toString(),
@@ -282,5 +307,6 @@ export async function buildGraph(roots: KnowledgeRoot[]): Promise<GraphSnapshot>
         }
     }
 
+    assertUniqueIds(mindmap);
     return { mindmap, files, generatedAt: Date.now() };
 }

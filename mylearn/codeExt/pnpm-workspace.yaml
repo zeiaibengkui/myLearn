@@ -4,3 +4,5 @@ allowBuilds:
     "@vscode/vsce-sign": true
     esbuild: true
     keytar: true
+overrides:
+    d3-selection: 3.0.1

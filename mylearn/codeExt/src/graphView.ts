@@ -3,57 +3,78 @@ import { buildGraph, type GraphSnapshot } from "./graph";
 import { findKnowledgeRoots } from "./kb";
 import { loadWebviewHtml } from "./webview";
 
-export class GraphViewProvider implements vscode.WebviewViewProvider {
-    static readonly viewType = "mylearn.graph";
+async function openUri(uri: vscode.Uri): Promise<void> {
+    await vscode.commands.executeCommand(
+        uri.path.toLowerCase().endsWith(".md") ? "vscode.openWith" : "vscode.open",
+        ...(uri.path.toLowerCase().endsWith(".md")
+            ? [uri, "mylearn.markdownEditor"]
+            : [uri])
+    );
+}
 
-    private view: vscode.WebviewView | undefined;
+export class GraphPanel {
+    private panel: vscode.WebviewPanel | undefined;
     private refreshing: Promise<void> | undefined;
     private allowedUris = new Set<string>();
     private currentFile: string | undefined;
 
     constructor(private readonly extensionUri: vscode.Uri) {}
 
-    async resolveWebviewView(view: vscode.WebviewView): Promise<void> {
-        this.view = view;
-        view.webview.options = {
-            enableScripts: true,
-            localResourceRoots: [
-                vscode.Uri.joinPath(this.extensionUri, "dist", "webview"),
-            ],
-        };
+    async open(): Promise<void> {
+        if (this.panel) {
+            this.panel.reveal(undefined, false);
+            await this.refresh();
+            return;
+        }
 
-        view.webview.onDidReceiveMessage(async (message: unknown) => {
-            if (!message || typeof message !== "object") return;
-            const data = message as { type?: string; uri?: string; url?: string };
-
-            if (data.type === "ready" || data.type === "refresh") {
-                await this.refresh();
-            } else if (data.type === "openFile" && data.uri && this.allowedUris.has(data.uri)) {
-                const uri = vscode.Uri.parse(data.uri);
-                this.setCurrentFile(uri);
-                await vscode.commands.executeCommand(
-                    uri.path.toLowerCase().endsWith(".md") ? "vscode.openWith" : "vscode.open",
-                    ...(uri.path.toLowerCase().endsWith(".md")
-                        ? [uri, "mylearn.markdownEditor"]
-                        : [uri])
-                );
-            } else if (data.type === "openExternal" && data.url) {
-                const target = vscode.Uri.parse(data.url);
-                if (target.scheme === "https" || target.scheme === "http") {
-                    await vscode.env.openExternal(target);
-                }
+        const panel = vscode.window.createWebviewPanel(
+            "mylearn.graphPanel",
+            "myLearn Graph",
+            vscode.ViewColumn.Active,
+            {
+                enableScripts: true,
+                retainContextWhenHidden: true,
+                localResourceRoots: [
+                    vscode.Uri.joinPath(this.extensionUri, "dist", "webview"),
+                ],
             }
-        }, undefined);
+        );
+        this.panel = panel;
 
-        view.webview.html = await loadWebviewHtml(
-            view.webview,
+        panel.webview.onDidReceiveMessage(
+            async (message: unknown) => {
+                if (!message || typeof message !== "object") return;
+                const data = message as { type?: string; uri?: string; url?: string };
+
+                if (data.type === "ready" || data.type === "refresh") {
+                    await this.refresh();
+                } else if (
+                    data.type === "openFile" &&
+                    data.uri &&
+                    this.allowedUris.has(data.uri)
+                ) {
+                    const uri = vscode.Uri.parse(data.uri);
+                    this.setCurrentFile(uri);
+                    await openUri(uri);
+                } else if (data.type === "openExternal" && data.url) {
+                    const target = vscode.Uri.parse(data.url);
+                    if (target.scheme === "https" || target.scheme === "http") {
+                        await vscode.env.openExternal(target);
+                    }
+                }
+            },
+            undefined
+        );
+
+        panel.onDidDispose(() => {
+            if (this.panel === panel) this.panel = undefined;
+        });
+
+        panel.webview.html = await loadWebviewHtml(
+            panel.webview,
             this.extensionUri,
             "graph.html"
         );
-
-        view.onDidDispose(() => {
-            this.view = undefined;
-        });
     }
 
     setCurrentFile(uri: vscode.Uri | undefined): void {
@@ -69,7 +90,7 @@ export class GraphViewProvider implements vscode.WebviewViewProvider {
     }
 
     private async doRefresh(): Promise<void> {
-        if (!this.view) return;
+        if (!this.panel) return;
         await this.post({ type: "loading" });
 
         try {
@@ -88,7 +109,7 @@ export class GraphViewProvider implements vscode.WebviewViewProvider {
     }
 
     private async post(message: { type: string } & Record<string, unknown>): Promise<void> {
-        await this.view?.webview.postMessage(message);
+        await this.panel?.webview.postMessage(message);
     }
 }
 

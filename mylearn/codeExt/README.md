@@ -1,11 +1,14 @@
 # myLearn VS Code Extension
 
-This extension adds two views under the **myLearn** Activity Bar item:
+This extension adds a native view under the **myLearn** Activity Bar item and
+an editor-tab graph:
 
 - **Knowledge Base** — a native VS Code file tree for `problems/` and `notes/`,
   with native Add File and Add Folder title actions.
-- **Graph** — a compact Markmap generated from every file's H1 and nested
-  Markdown headings/list items. Paragraph notes appear as Markmap note dots.
+- **Graph** — a full-size Markmap editor tab generated from every file's H1 and
+  nested Markdown headings/list items. Open it with the graph icon in the file
+  tree title bar or the **myLearn: Open Graph** command. Paragraph notes
+  appear as Markmap note dots, and `$...$` formulas render as MathJax SVG.
 
 It also contributes an optional **myLearn Markdown Editor** backed by
 [Vditor](https://github.com/Vanessa219/vditor). VS Code remains the document
@@ -43,8 +46,9 @@ Settings:
   variables into the Vditor interface and Markdown preview, so it follows the
   active workbench theme rather than only its light/dark mode.
 
-The Graph view follows the active file, expands its heading branch, and
-focuses that file's H1 node automatically.
+The Graph tab starts with group branches collapsed. It follows the active
+file, expands that file's heading branch, and focuses its H1 node
+automatically.
 
 Add File and Add Folder use the selected tree folder. If a file is selected,
 the new item is created in its parent directory; with no selection, the active

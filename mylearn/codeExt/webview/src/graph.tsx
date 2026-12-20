@@ -1,6 +1,9 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import "d3-transition";
 import type { ParseResult } from "@markmap/parse";
+import { mathContent } from "@markmap/plugin-math";
+import { defaultContentPlugins } from "@markmap/render";
 import { Markmap, resolveViewOptions, type ViewOptions } from "@markmap/view";
 import { onHostMessage, postMessage } from "./bridge";
 import "./graph.css";
@@ -47,13 +50,15 @@ function isDarkTheme(): boolean {
 
 function graphOptions(): ViewOptions {
     const { options } = resolveViewOptions(
-        {},
+        {
+            plugins: [...defaultContentPlugins, mathContent],
+        },
         {
             theme: "classic",
             layout: "tree",
             colorScheme: isDarkTheme() ? "dark" : "light",
             color: BRANCH_COLORS,
-            foldLevel: 2,
+            foldLevel: 1,
             levelGap: 66,
             siblingGap: 5,
             fitPadding: 16,
@@ -145,6 +150,15 @@ function GraphSidebar() {
         const instance = Markmap.create(host.current, snapshot.mindmap, graphOptions());
         map.current = instance;
         const nodes = collectNodes(snapshot.mindmap);
+        const normalizeLinks = () => {
+            host.current?.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]').forEach((link) => {
+                if ((link.getAttribute("href") ?? "").startsWith("#")) {
+                    link.removeAttribute("target");
+                }
+            });
+        };
+        instance.on("render", normalizeLinks);
+        normalizeLinks();
 
         const intercept = (event: MouseEvent) => {
             const target = instance.hitAt(...instance.layoutPoint(event.clientX, event.clientY));
@@ -212,8 +226,8 @@ function GraphSidebar() {
                     </button>
                     <button
                         type="button"
-                        title="Fold branches to file nodes"
-                        onClick={() => map.current?.foldToLevel(2)}
+                        title="Collapse to group branches"
+                        onClick={() => map.current?.foldToLevel(1)}
                     >
                         Fold
                     </button>
